@@ -51,31 +51,52 @@ h2{margin:0 0 10px;font-size:17px;color:#5fe6ff;border-bottom:1px solid #5fe6ff4
 .tut-grid b.warn{color:#ff4d5e}
 .tut-hint{font-size:12px;color:#b9c4d8;line-height:1.35}
 @media(max-width:760px){#start{grid-template:"head" auto "center" auto "foot" auto "right" auto "left" auto/minmax(0,1fr) !important}}
+/* Tutorial banner & action test buttons */
+.tut-banner{background:#061d33cc;border:1px solid #5fe6ff77;padding:8px 10px;margin-bottom:8px;font-size:12px;color:#e8f1ff;line-height:1.35}
+.tut-banner b{color:#ffc44d}
+.tut-banner.done{border-color:#5dff9a;background:#062414cc}
+.act-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.act-row button{font:inherit;font-size:12px;padding:6px 9px;border-radius:6px;background:#1a0f1fcc;color:#ffc44d;border:1px solid #ffc44d99;cursor:pointer}
+.act-row button:hover{background:#ffc44d;color:#16060a}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&display=swap" rel="stylesheet">
 </head><body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
 <div id="start"><header><h1>Drone Operator</h1><p id="sum">Bay 7. Docking clamps engaged, drone ready for drop.</p></header>
 <aside id="left"><h2>Flight controls</h2><div id="keys"><span><kbd>Pointer</kbd>Steer</span><span><kbd>Hold click</kbd>Fire</span><span><kbd>Right-click</kbd>Dodge</span><span><kbd>WASD</kbd>Move</span><span><kbd>Q</kbd>Scan</span><span><kbd>E</kbd>Missiles</span><span><kbd>M</kbd>Mute</span></div></aside>
-    <aside id="center">
+  <aside id="center">
   <h2>Hangar Training &amp; Camera</h2>
+  <div class="tut-banner" id="tutBanner">
+    <b>Training:</b> Press <b>Start Tutorial</b> for guided camera + gesture steps.
+  </div>
   <div class="cam-box" id="camBox">
     <video id="cam" playsinline muted></video>
     <div id="camOff">Camera off — click below to enable</div>
   </div>
   <div class="tut-actions">
-    <button id="camBtn" type="button">Enable Camera &amp; Calibrate</button>
+    <button id="tutBtn" type="button">Start Tutorial</button>
+    <button id="camBtn" type="button">Enable Camera</button>
     <button id="calBtn" type="button" disabled>Recalibrate</button>
     <button id="handBtn" type="button">Left Hand: R (flip)</button>
   </div>
-  <div id="gs">Camera is off. Click Enable Camera here in the hangar.</div>
+  <div class="act-row">
+    <button id="actFire" type="button">Blaster Test</button>
+    <button id="actMissile" type="button">Launch Missile</button>
+    <button id="actScan" type="button">Scan</button>
+    <button id="actDodge" type="button">Dodge</button>
+  </div>
+  <div id="gs">Camera is off. Click Start Tutorial or Enable Camera.</div>
   <div class="tut-grid">
     <div><span>Face</span><b id="stFace" class="warn">OFF</b></div>
     <div><span>Eyes (Steer)</span><b id="stEye">0.00, 0.00</b></div>
     <div><span>Head (Move)</span><b id="stMove">IDLE</b></div>
-    <div><span>Left Hand (Fire)</span><b id="stHand">OPEN</b></div>
+    <div><span>Left Hand</span><b id="stHand">OPEN</b></div>
+    <div><span>Gesture Action</span><b id="stAct">NONE</b></div>
+    <div><span>Tutorial Step</span><b id="stStep">0 / 8</b></div>
   </div>
-  <div class="tut-hint" id="tutHint">1. Turn on camera and hold still to calibrate.<br>2. Look left/right/up/down to steer.<br>3. Lean head left/right/forward/back to move.<br>4. Pinch left thumb + index to fire.</div>
+  <div class="tut-hint" id="tutHint">
+    Eyes = steer · Head lean = move · Left pinch = fire · Left V-sign = missile · Right palm = scan · Fist = dodge.
+  </div>
 </aside>
 <aside id="right"><h2>Drone systems</h2><div class="sys">Armor shell<i></i></div><div class="sys">Reactor core<i></i></div><div class="sys">Blaster cannons<i></i></div><div class="sys">Lens optics<i></i></div><div class="sys">JARVIS link<i></i></div>
 <div id="stats" hidden><div><b></b>Wave</div><div><b></b>Kills</div><div><b></b>Score</div><div><b></b>Best</div></div></aside>
@@ -382,18 +403,28 @@ $('go').onclick=()=>{audio();window.focus();px=py=0;reset();$('start').style.dis
 requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(dt>0){slowT+=dt;if(++frames===45){if(slowT/frames>1/45&&res>.55){res-=.15;R.setPixelRatio(res);size()}slowT=frames=0}}time+=dt;msgT-=dt;sayT-=dt;const k=S.slow>0?.35:1;S.slow-=dt;if(running){update(dt*k);extras(dt*k,dt)}effects(dt*(cine&&cine.type==='death'?.35:k));fleet(dt);if(!running&&!cine)bayStep(dt);guns.forEach(q=>q.q.visible=running);draw();if(cine)cinema(dt);running||cine?R.render(scene,cam):R.render(bay,bayCam);requestAnimationFrame(loop)});
 </script>
 <script>
+<script>
 (async () => {
-  const video = document.getElementById('cam');
-  const camBox = document.getElementById('camBox');
-  const gs = document.getElementById('gs');
-  const stFace = document.getElementById('stFace');
-  const stEye = document.getElementById('stEye');
-  const stMove = document.getElementById('stMove');
-  const stHand = document.getElementById('stHand');
-  const tutHint = document.getElementById('tutHint');
-  const camBtn = document.getElementById('camBtn');
-  const calBtn = document.getElementById('calBtn');
-  const handBtn = document.getElementById('handBtn');
+  const $id = id => document.getElementById(id);
+  const video = $id('cam');
+  const camBox = $id('camBox');
+  const gs = $id('gs');
+  const stFace = $id('stFace');
+  const stEye = $id('stEye');
+  const stMove = $id('stMove');
+  const stHand = $id('stHand');
+  const stAct = $id('stAct');
+  const stStep = $id('stStep');
+  const tutBanner = $id('tutBanner');
+  const tutHint = $id('tutHint');
+  const camBtn = $id('camBtn');
+  const calBtn = $id('calBtn');
+  const handBtn = $id('handBtn');
+  const tutBtn = $id('tutBtn');
+  const actFire = $id('actFire');
+  const actMissile = $id('actMissile');
+  const actScan = $id('actScan');
+  const actDodge = $id('actDodge');
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -401,8 +432,15 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
   let faceLM, handLM, modelsReady = false, ready = false;
   let calibrated = false, calSamples = [];
   const cal = { gx: 0, gy: 0, hx: 0.5, hs: 0.2 };
-  const telemetry = { face: false, gazeX: 0, gazeY: 0, leanX: 0, leanFwd: 0, pinch: false, firePulse: 0 };
+  const telemetry = {
+    face: false, gazeX: 0, gazeY: 0, leanX: 0, leanFwd: 0,
+    pinch: false, firePulse: 0, gesture: 'NONE'
+  };
   let lastVideoTime = -1, lastHandSeen = 0, lastPinchBeep = 0;
+  let lastScanTime = 0, lastDodgeTime = 0, lastMissileTime = 0;
+
+  const tut = { active: false, step: 0, done: false, sawEye: false, sawMove: false };
+  const tutFx = [];
 
   const CFG = {
     gazeDead: 0.045,
@@ -415,21 +453,31 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
     handLabelLeft: "Right" // Raw webcam swaps handedness; physical left = "Right"
   };
 
-  // Update hangar control list to show gesture mapping
-  const keysEl = document.getElementById('keys');
+  // Update hangar control list
+  const keysEl = $id('keys');
   if (keysEl) {
     keysEl.innerHTML =
       '<span><kbd>Eyes</kbd>Steer 360°</span>' +
       '<span><kbd>Head lean</kbd>Move / Strafe</span>' +
-      '<span><kbd>Left pinch</kbd>Fire</span>' +
-      '<span><kbd>Q</kbd>Scan</span>' +
-      '<span><kbd>E</kbd>Missiles</span>' +
-      '<span><kbd>Shift / RMB</kbd>Dodge</span>' +
+      '<span><kbd>Left pinch</kbd>Fire Blasters</span>' +
+      '<span><kbd>Left V-sign</kbd>Launch Missiles</span>' +
+      '<span><kbd>Right palm</kbd>Scan</span>' +
+      '<span><kbd>Fist</kbd>Dodge / Dash</span>' +
       '<span><kbd>C</kbd>Recalibrate</span>' +
       '<span><kbd>Mouse+WASD</kbd>Fallback</span>';
   }
 
   function setStatus(txt) { gs.textContent = txt; }
+
+  function setBanner(html, done = false) {
+    tutBanner.innerHTML = html;
+    tutBanner.className = 'tut-banner' + (done ? ' done' : '');
+  }
+
+  function updateStepUI() {
+    stStep.textContent = tut.done ? 'COMPLETE' : (tut.active ? (tut.step + 1) + ' / 8' : 'IDLE');
+    stStep.className = tut.done ? 'ok' : '';
+  }
 
   function beginCalibration() {
     if (!ready) return;
@@ -454,6 +502,7 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
       ready = true;
       camBox.classList.add('on');
       camBtn.textContent = 'Camera On';
+      camBtn.disabled = true;
       beginCalibration();
     } catch (err) {
       camBtn.disabled = false;
@@ -461,15 +510,129 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
     }
   }
 
-  camBtn.addEventListener('click', startCamera);
+  // Hangar visual feedback + battle action dispatch
+  function triggerAction(action) {
+    if (typeof audio === 'function') audio();
+    telemetry.gesture = action.toUpperCase();
+
+    if (running) {
+      if (action === 'missile' && typeof missile === 'function') missile();
+      if (action === 'scan' && typeof scan === 'function') scan();
+      if (action === 'dodge' && typeof dash === 'function') dash();
+      return;
+    }
+
+    // Hangar feedback on docked drone
+    if (action === 'fire') {
+      telemetry.firePulse = 1;
+      if (typeof sfx !== 'undefined' && sfx.blaster && ac) sfx.blaster();
+    } else if (action === 'missile') {
+      if (typeof sfx !== 'undefined' && sfx.dodge && ac) sfx.dodge();
+      if (typeof bay !== 'undefined' && typeof glow === 'function' && typeof mesh === 'function' && typeof ico !== 'undefined') {
+        for (let i = 0; i < 4; i++) {
+          const o = mesh(ico, glowMat('#ffc44d'), 0, 0.2, 0.8, bay);
+          o.scale.setScalar(0.16);
+          const gl = glow('#ff7a2f', 1.2, o);
+          const ang = (i - 1.5) * 0.35;
+          tutFx.push({ o, vx: Math.sin(ang) * 12, vy: 1 + (i % 2) * 2, vz: Math.cos(ang) * 12, life: 0.9 });
+        }
+      }
+      setStatus('Missile launched in hangar test!');
+    } else if (action === 'scan') {
+      if (typeof sfx !== 'undefined' && sfx.scan && ac) sfx.scan();
+      if (typeof bay !== 'undefined' && typeof mesh === 'function') {
+        const ringMesh = mesh(new T.RingGeometry(0.9, 1, 48), new T.MeshBasicMaterial({
+          color: '#5fe6ff', transparent: true, side: 2, blending: T.AdditiveBlending, depthWrite: false
+        }), 0, 0, 0, bay);
+        ringMesh.rotation.x = -Math.PI / 2;
+        tutFx.push({ o: ringMesh, ring: true, r: 8, life: 0.9 });
+      }
+      setStatus('Scan pulse emitted. All hangar sectors clear.');
+    } else if (action === 'dodge') {
+      if (typeof sfx !== 'undefined' && sfx.dodge && ac) sfx.dodge();
+      if (typeof drone !== 'undefined') {
+        drone.position.x += (Math.random() < 0.5 ? -1 : 1) * 0.8;
+      }
+      setStatus('Thruster dodge burst!');
+    }
+
+    // Advance tutorial if active
+    if (tut.active && !tut.done) {
+      if (action === 'fire' && tut.step === 4) nextTutStep();
+      else if (action === 'missile' && tut.step === 5) nextTutStep();
+      else if (action === 'scan' && tut.step === 6) nextTutStep();
+      else if (action === 'dodge' && tut.step === 7) nextTutStep();
+    }
+  }
+
+  function nextTutStep() {
+    tut.step++;
+    if (tut.step >= 8) {
+      tut.done = true;
+      tut.active = false;
+      setBanner('<b>Tutorial complete!</b> Camera, eyes, head, blasters, missiles, scan and dodge are ready. Click <b>Launch drone</b>.', true);
+      setStatus('Training complete. Drone ready for drop.');
+      updateStepUI();
+      return;
+    }
+    showTutStep();
+  }
+
+  function showTutStep() {
+    updateStepUI();
+    if (!tut.active || tut.done) return;
+    const s = tut.step;
+    if (s === 0) {
+      setBanner('<b>Step 1/8:</b> Click <b>Enable Camera</b> and allow camera access.');
+      if (!ready) startCamera();
+    } else if (s === 1) {
+      setBanner('<b>Step 2/8:</b> Hold your head still and look at the camera to calibrate (30 frames).');
+      if (ready && !calibrated) beginCalibration();
+    } else if (s === 2) {
+      setBanner('<b>Step 3/8:</b> Move your <b>eyes</b> left/right/up/down to steer.');
+      tut.sawEye = false;
+    } else if (s === 3) {
+      setBanner('<b>Step 4/8:</b> Lean your <b>head</b> left/right/forward/back to move the drone.');
+      tut.sawMove = false;
+    } else if (s === 4) {
+      setBanner('<b>Step 5/8:</b> <b>Pinch left thumb + index</b> (or click Blaster Test) to fire.');
+    } else if (s === 5) {
+      setBanner('<b>Step 6/8:</b> Make a <b>V-sign</b> with your left hand (index + middle up) to launch <b>Missiles</b>.');
+    } else if (s === 6) {
+      setBanner('<b>Step 7/8:</b> Show an <b>open palm</b> with your right hand (or click Scan) to <b>Scan</b>.');
+    } else if (s === 7) {
+      setBanner('<b>Step 8/8:</b> Make a <b>fist</b> with either hand (or click Dodge) to <b>Dodge</b>.');
+    }
+  }
+
+  tutBtn.addEventListener('click', () => {
+    if (typeof audio === 'function') audio();
+    tut.active = true;
+    tut.done = false;
+    tut.step = ready ? (calibrated ? 2 : 1) : 0;
+    showTutStep();
+    if (!ready) startCamera();
+    updateStepUI();
+  });
+
+  camBtn.addEventListener('click', () => {
+    if (typeof audio === 'function') audio();
+    startCamera();
+  });
   calBtn.addEventListener('click', beginCalibration);
   handBtn.addEventListener('click', () => {
     CFG.handLabelLeft = CFG.handLabelLeft === 'Right' ? 'Left' : 'Right';
     handBtn.textContent = 'Left Hand: ' + (CFG.handLabelLeft === 'Right' ? 'R (flip)' : 'L (flip)');
   });
 
+  actFire.addEventListener('click', () => triggerAction('fire'));
+  actMissile.addEventListener('click', () => triggerAction('missile'));
+  actScan.addEventListener('click', () => triggerAction('scan'));
+  actDodge.addEventListener('click', () => triggerAction('dodge'));
+
   window.addEventListener('keydown', e => {
-    if (e.code === 'KeyC') beginCalibration();
+    if (e.code === 'KeyC' && !running) beginCalibration();
+    if (e.code === 'KeyT' && !running && !cine) tutBtn.click();
   });
 
   // Initialize MediaPipe models in background
@@ -498,7 +661,7 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
         delegate: "GPU"
       },
       runningMode: "VIDEO",
-      numHands: 1
+      numHands: 2
     });
 
     modelsReady = true;
@@ -541,26 +704,79 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
     return { gx, gy, hx: nose.x, hs };
   }
 
-  // Wrap bayStep so the hangar drone reacts to your eyes/head/pinch before battle
+  // Classify one hand into fire / missile / scan / dodge / none
+  function classifyHand(h) {
+    const span = dist(h[0], h[9]) || 1;
+    const pinchIndex = dist(h[4], h[8]) / span;
+    const pinchMiddle = dist(h[4], h[12]) / span;
+    const ext = (tip, mcp) => dist(h[tip], h[0]) > dist(h[mcp], h[0]) * 1.12;
+
+    const indexUp = ext(8, 5);
+    const middleUp = ext(12, 9);
+    const ringUp = ext(16, 13);
+    const pinkyUp = ext(20, 17);
+    const upCount = (indexUp ? 1 : 0) + (middleUp ? 1 : 0) + (ringUp ? 1 : 0) + (pinkyUp ? 1 : 0);
+
+    // Fist -> dodge
+    if (upCount === 0) return 'dodge';
+
+    // Index+thumb pinch -> blaster fire (unless middle pinched)
+    if (pinchIndex < CFG.pinchThresh && pinchMiddle >= CFG.pinchThresh) return 'fire';
+
+    // V-sign (index + middle extended, ring + pinky curled) -> missiles
+    if (indexUp && middleUp && !ringUp && !pinkyUp && pinchIndex >= CFG.pinchThresh) return 'missile';
+
+    // Open palm (4 fingers extended) -> scan
+    if (upCount === 4 && pinchIndex >= CFG.pinchThresh) return 'scan';
+
+    return 'none';
+  }
+
+  // Wrap bayStep for hangar gesture camera/drone reaction + tutorial FX
   const origBayStep = window.bayStep;
   if (typeof origBayStep === 'function') {
     window.bayStep = function(dt) {
       origBayStep(dt);
       if (typeof bayCam === 'undefined' || typeof drone === 'undefined') return;
+
+      // Apply tutorial motion if not overridden by bayStep auto-motion
+      drone.position.x += telemetry.leanX * 0.6;
+      drone.position.z += telemetry.leanFwd * 0.7;
       bayCam.lookAt(telemetry.gazeX * 1.6, -0.1 + telemetry.gazeY * 0.8, 0);
-      drone.position.x = telemetry.leanX * 1.2;
-      drone.position.z = telemetry.leanFwd * 1.4;
+
       if (typeof lens !== 'undefined') {
-        const pulse = telemetry.firePulse > 0 ? 1 + telemetry.firePulse * 0.7 : 1;
+        const pulse = telemetry.firePulse > 0 ? 1 + telemetry.firePulse * 0.9 : 1;
         lens.scale.setScalar(2.2 * pulse);
       }
       if (telemetry.pinch) {
-        drone.rotation.z = Math.sin(time * 28) * 0.07;
+        drone.rotation.z = Math.sin(time * 28) * 0.08;
+      }
+
+      // Update hangar missile / scan ring FX
+      for (let i = tutFx.length - 1; i >= 0; i--) {
+        const f = tutFx[i];
+        f.life -= dt;
+        if (f.ring) {
+          const k = Math.max(0, f.life / 0.9);
+          f.o.scale.setScalar(0.5 + (1 - k) * f.r);
+          f.o.material.opacity = k;
+        } else {
+          f.o.position.x += f.vx * dt;
+          f.o.position.y += f.vy * dt;
+          f.o.position.z += f.vz * dt;
+          f.vy -= 4 * dt;
+          f.o.scale.setScalar(Math.max(0.02, f.life));
+        }
+        if (f.life <= 0) {
+          bay.remove(f.o);
+          if (f.ring && f.o.geometry) f.o.geometry.dispose();
+          tutFx.splice(i, 1);
+        }
       }
     };
   }
 
-  function updateTelemetryUI(fm, pinch) {
+  function updateTelemetryUI(fm, pinch, act) {
     stFace.textContent = fm ? 'OK' : (ready ? 'LOST' : 'OFF');
     stFace.className = fm ? 'ok' : 'warn';
 
@@ -577,6 +793,8 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
 
     stHand.textContent = pinch ? 'PINCH (FIRE)' : 'OPEN';
     stHand.className = pinch ? 'ok' : '';
+    stAct.textContent = act ? act.toUpperCase() : 'NONE';
+    stAct.className = (act && act !== 'none') ? 'ok' : '';
   }
 
   function loop() {
@@ -595,24 +813,51 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
       : null;
 
     let pinchNow = false;
+    let handAct = 'none';
+
     if (hands.landmarks && hands.landmarks.length) {
       for (let i = 0; i < hands.landmarks.length; i++) {
         const label = hands.handedness?.[i]?.[0]?.categoryName;
-        if (label !== CFG.handLabelLeft) continue;
         const h = hands.landmarks[i];
-        const span = dist(h[0], h[9]) || 1;
-        const pinch = dist(h[4], h[8]) / span;
-        if (pinch < CFG.pinchThresh) {
-          pinchNow = true;
-          lastHandSeen = now;
+        const isLeft = label === CFG.handLabelLeft;
+        const cls = classifyHand(h);
+
+        if (isLeft) {
+          if (cls === 'fire') {
+            pinchNow = true;
+            lastHandSeen = now;
+            handAct = 'fire';
+          } else if (cls === 'missile') {
+            handAct = 'missile';
+          } else if (cls === 'dodge') {
+            handAct = 'dodge';
+          }
+        } else {
+          // Right hand: open palm = scan, fist = dodge
+          if (cls === 'scan') handAct = 'scan';
+          else if (cls === 'dodge' && handAct === 'none') handAct = 'dodge';
         }
       }
+    }
+
+    // Edge-triggered gesture actions with cooldowns
+    if (handAct === 'missile' && now - lastMissileTime > 900) {
+      lastMissileTime = now;
+      triggerAction('missile');
+      if (running) telemetry.gesture = 'MISSILE';
+    } else if (handAct === 'scan' && now - lastScanTime > 1200) {
+      lastScanTime = now;
+      triggerAction('scan');
+      if (running) telemetry.gesture = 'SCAN';
+    } else if (handAct === 'dodge' && now - lastDodgeTime > 900) {
+      lastDodgeTime = now;
+      triggerAction('dodge');
+      if (running) telemetry.gesture = 'DODGE';
     }
 
     const inHangar = !running && !cine;
 
     if (inHangar) {
-      // Hangar mode: calibrate & test gestures on the docked drone
       telemetry.face = !!fm;
       telemetry.pinch = pinchNow;
 
@@ -627,8 +872,8 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
             cal.hx = calSamples.reduce((s, m) => s + m.hx, 0) / n;
             cal.hs = calSamples.reduce((s, m) => s + m.hs, 0) / n;
             calibrated = true;
-            setStatus('Neutral pose locked! Test controls on the drone or click Launch drone.');
-            tutHint.textContent = 'Live in hangar: look to steer, lean to move, pinch left hand to fire.';
+            setStatus('Neutral pose locked! Test controls or continue tutorial.');
+            if (tut.active && tut.step === 1) nextTutStep();
           }
         } else {
           const dz = (v, d) => Math.abs(v) < d ? 0 : v - Math.sign(v) * d;
@@ -647,7 +892,14 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
           keys.KeyW = leanFwd > CFG.scaleDead;
           keys.KeyS = leanFwd < -CFG.scaleDead;
 
-          setStatus('Hangar test active: eyes/head/left-hand live.');
+          // Tutorial checks for eyes and head movement
+          if (tut.active && !tut.done) {
+            if (tut.step === 2 && (Math.abs(telemetry.gazeX) > 0.35 || Math.abs(telemetry.gazeY) > 0.35)) {
+              nextTutStep();
+            } else if (tut.step === 3 && (keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD)) {
+              nextTutStep();
+            }
+          }
         }
       } else {
         telemetry.gazeX = 0;
@@ -660,15 +912,15 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
 
       if (pinchNow) {
         telemetry.firePulse = 1;
-        if (now - lastPinchBeep > 250) {
+        if (now - lastPinchBeep > 350) {
           lastPinchBeep = now;
-          setStatus('Left-hand PINCH detected — firing test pulse in hangar.');
+          if (!running) triggerAction('fire');
         }
       } else {
         telemetry.firePulse = Math.max(0, telemetry.firePulse - 0.05);
       }
 
-      updateTelemetryUI(fm, pinchNow);
+      updateTelemetryUI(fm, pinchNow, handAct);
       return;
     }
 
@@ -710,8 +962,11 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
 
     firing = pinchNow;
     if (!pinchNow && now - lastHandSeen > 200) firing = false;
+
+    updateTelemetryUI(fm, pinchNow, handAct);
   }
 
+  updateStepUI();
   requestAnimationFrame(loop);
 })();
 </script>
