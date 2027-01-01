@@ -395,7 +395,7 @@ pointer-events:none;white-space:pre;max-width:80vw"></div>
       numFaces: 1
     });
 
-    handLM = await HandLandmarker.createFromOptions(resolver, {
+        handLM = await HandLandmarker.createFromOptions(resolver, {
       baseOptions: {
         modelAssetPath:
           "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
@@ -405,14 +405,41 @@ pointer-events:none;white-space:pre;max-width:80vw"></div>
       numHands: 1
     });
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480, facingMode: "user" },
-      audio: false
+    async function startCamera() {
+      if (ready || video.srcObject) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        ready = true;
+        gs.textContent = "Camera ON. Click Launch drone, then hold still to calibrate.";
+      } catch (e) {
+        gs.textContent = "Camera blocked: " + e.message +
+          "\nClick the lock icon left of the URL and allow Camera.";
+      }
+    }
+
+    // Start immediately, and retry on the Launch button click
+    // (a click guarantees the browser will show the permission prompt)
+    startCamera();
+    document.getElementById('go').addEventListener('click', startCamera);
+
+    // Press V to show/hide a small mirrored camera preview
+    window.addEventListener('keydown', e => {
+      if (e.code !== 'KeyV') return;
+      const on = video.style.display !== 'none';
+      video.style.display = on ? 'none' : 'block';
+      video.style.position = 'fixed';
+      video.style.right = '12px';
+      video.style.bottom = '12px';
+      video.style.width = '160px';
+      video.style.zIndex = '6';
+      video.style.transform = 'scaleX(-1)';
+      video.style.border = '1px solid #5fe6ff';
     });
-    video.srcObject = stream;
-    await video.play();
-    ready = true;
-    gs.textContent = "Gesture engine ready. Click Launch drone, then hold still to calibrate.";
   } catch (err) {
     gs.textContent = "Gesture init failed: " + err.message +
       "\nRun on HTTPS or localhost and allow camera access.";
