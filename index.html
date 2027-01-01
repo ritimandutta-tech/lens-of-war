@@ -458,7 +458,6 @@ $('go').onclick=()=>{audio();window.focus();px=py=0;reset();$('start').style.dis
 requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(dt>0){slowT+=dt;if(++frames===45){if(slowT/frames>1/45&&res>.55){res-=.15;R.setPixelRatio(res);size()}slowT=frames=0}}time+=dt;msgT-=dt;sayT-=dt;const k=S.slow>0?.35:1;S.slow-=dt;if(running){update(dt*k);extras(dt*k,dt)}effects(dt*(cine&&cine.type==='death'?.35:k));fleet(dt);if(!running&&!cine)bayStep(dt);guns.forEach(q=>q.q.visible=running);draw();if(cine)cinema(dt);running||cine?R.render(scene,cam):R.render(bay,bayCam);requestAnimationFrame(loop)});
 </script>
 <script>
-<script>
 (async () => {
   const $id = id => document.getElementById(id);
   const video = $id('cam');
@@ -1060,4 +1059,3 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
 })();
 </script>
 </body></html>
-<script>
