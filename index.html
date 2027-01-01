@@ -505,12 +505,12 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
   const CFG = {
     gazeDead: 0.045,
     gazeGain: 3.0,
-    steerXSign: -1,
+    steerXSign: 1,
     steerYSign: 1,
     headXDead: 0.03,
     scaleDead: 0.012,
     pinchThresh: 0.45,
-    handLabelLeft: "Right"
+    handLabelLeft: "Left"
   };
 
   function setStatus(txt) { gs.textContent = txt; }
@@ -975,7 +975,7 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
           telemetry.gazeX = clamp(gxRel * 2.2, -1, 1);
           telemetry.gazeY = clamp(gyRel * 2.2, -1, 1);
 
-          const leanX = -(fm.hx - cal.hx);
+          const leanX = (fm.hx - cal.hx);
           const leanFwd = fm.hs - cal.hs;
           telemetry.leanX = clamp(leanX * 12, -1, 1);
           telemetry.leanFwd = clamp(leanFwd * 25, -1, 1);
@@ -1036,7 +1036,7 @@ requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);
         px = clamp(dz(fm.gx - cal.gx, CFG.gazeDead) * CFG.gazeGain * CFG.steerXSign, -1, 1);
         py = clamp(dz(fm.gy - cal.gy, CFG.gazeDead) * CFG.gazeGain * CFG.steerYSign, -1, 1);
 
-        const leanX = -(fm.hx - cal.hx);
+        const leanX = (fm.hx - cal.hx);
         const leanFwd = fm.hs - cal.hs;
         keys.KeyD = leanX > CFG.headXDead;
         keys.KeyA = leanX < -CFG.headXDead;
